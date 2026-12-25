@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RubUP Demo — Мини-приложение с рулеткой и заданиями</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #0b0e14;
+      color: #f3f4f6;
+      display: flex;
+      justify-content: center;
+      padding: 16px 12px 92px;
+    }
+    .app {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      background: #141923;
+      border: 1px solid #232b3b;
+      border-radius: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 18px;
+      letter-spacing: 0.2px;
+    }
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #1e293b;
+      color: #93c5fd;
+    }
+    .balance {
+      background: #1d2636;
+      border: 1px solid #2e3b52;
+      padding: 6px 12px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 14px;
+      color: #4ade80;
+    }
+    .card {
+      background: #141923;
+      border: 1px solid #232b3b;
+      border-radius: 18px;
+      padding: 16px;
+    }
+    .card h2 {
+      margin: 0 0 6px;
+      font-size: 17px;
+    }
+    .muted {
+      margin: 0;
+      color: #9ca3af;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+    .strip-window {
+      position: relative;
+      margin: 16px 0 14px;
+      height: 112px;
+      overflow: hidden;
+      border-radius: 14px;
+      background: #0d1118;
+      border: 1px solid #283244;
+    }
+    .strip-window::before,
+    .strip-window::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 44px;
+      z-index: 2;
+      pointer-events: none;
+    }
+    .strip-window::before {
+      left: 0;
+      background: linear-gradient(90deg, #0d1118, transparent);
+    }
+    .strip-window::after {
+      right: 0;
+      background: linear-gradient(270deg, #0d1118, transparent);
+    }
+    .marker {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 3px;
+      transform: translateX(-50%);
+      background: #facc15;
+      z-index: 3;
+      box-shadow: 0 0 12px rgba(250, 204, 21, 0.7);
+    }
+    .track {
+      display: flex;
+      align-items: center;
+      height: 100%;
+      gap: 10px;
+      padding: 0 10px;
+      will-change: transform;
+    }
+    .slot {
+      flex: 0 0 104px;
+      height: 86px;
+      border-radius: 12px;
+      background: #18202c;
+      border: 1px solid #2a3447;
+      border-bottom: 3px solid var(--rarity, #60a5fa);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 6px;
+      text-align: center;
+    }
+    .slot-icon { font-size: 24px; line-height: 1; }
+    .slot-name { font-size: 12px; font-weight: 700; color: #f9fafb; }
+    .slot-val { font-size: 11px; color: #9ca3af; }
+    .btn {
+      width: 100%;
+      border: none;
+      border-radius: 13px;
+      padding: 13px 16px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #0b0e14;
+      background: linear-gradient(135deg, #4ade80, #22c55e);
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-secondary {
+      background: #232c3d;
+      color: #e5e7eb;
+    }
+    .result-box {
+      margin-top: 12px;
+      min-height: 24px;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 600;
+      color: #fde047;
+    }
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px;
+      border-radius: 13px;
+      background: #10151e;
+      border: 1px solid #222b3a;
+    }
+    .row-title { font-size: 14px; font-weight: 700; }
+    .row-sub { font-size: 12px; color: #9ca3af; margin-top: 2px; }
+    .mini-btn {
+      flex-shrink: 0;
+      border: none;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      background: #2563eb;
+      color: #fff;
+    }
+    .mini-btn:disabled {
+      background: #1f2937;
+      color: #6b7280;
+      cursor: default;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 12px 0;
+    }
+    .stat {
+      background: #10151e;
+      border: 1px solid #222b3a;
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .stat-label { font-size: 12px; color: #9ca3af; }
+    .stat-value { font-size: 20px; font-weight: 800; margin-top: 4px; }
+    .tab-panel { display: none; flex-direction: column; gap: 14px; }
+    .tab-panel.active { display: flex; }
+    .nav {
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 24px);
+      max-width: 440px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 6px;
+      background: #141923;
+      border: 1px solid #263042;
+      border-radius: 16px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+    .nav button {
+      border: none;
+      background: transparent;
+      color: #9ca3af;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 10px 6px;
+      border-radius: 11px;
+      cursor: pointer;
+    }
+    .nav button.active {
+      background: #222d40;
+      color: #f9fafb;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span>RubUP</span>
+        <span class="badge">ДЕМО</span>
+      </div>
+      <div class="balance" id="balanceEl">250 монет</div>
+    </header>
+
+    <section class="tab-panel active" id="tab-roulette">
+      <div class="card">
+        <h2>Лента-рулетка подарков</h2>
+        <p class="muted">Локальный макет на виртуальные монеты без регистрации и реальных денег.</p>
+
+        <div class="strip-window" id="stripWindow">
+          <div class="marker"></div>
+          <div class="track" id="track"></div>
+        </div>
+
+        <button class="btn" id="spinBtn">Крутить за 50 монет</button>
+        <div class="result-box" id="resultBox">Нажми кнопку, чтобы запустить ленту</div>
+      </div>
+
+      <div class="card">
+        <h2>Возможные призы</h2>
+        <div class="list" id="prizeTable"></div>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="tab-tasks">
+      <div class="card">
+        <h2>Задания</h2>
+        <p class="muted">Выполняй учебные задания, чтобы пополнять учебный баланс в браузере.</p>
+        <div class="list" id="tasksList"></div>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="tab-profile">
+      <div class="card">
+        <h2>Профиль и инвентарь</h2>
+        <div class="stats">
+          <div class="stat">
+            <div class="stat-label">Прокруток</div>
+            <div class="stat-value" id="spinsCount">0</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Призов в сумке</div>
+            <div class="stat-value" id="invCount">0</div>
+          </div>
+        </div>
+        <button class="btn btn-secondary" id="resetBtn">Сбросить прогресс</button>
+      </div>
+
+      <div class="card">
+        <h2>Выпавшие призы</h2>
+        <div class="list" id="inventoryList"></div>
+      </div>
+    </section>
+  </div>
+
+  <nav class="nav" aria-label="Разделы">
+    <button class="active" data-tab="roulette">Рулетка</button>
+    <button data-tab="tasks">Задания</button>
+    <button data-tab="profile">Профиль</button>
+  </nav>
+
+  <script>
+    const SPIN_COST = 50;
+    const STEP_PX = 114;
+    const STORAGE_KEY = 'rubup_demo_state_v1';
+
+    const prizes = [
+      { id: 'leaf', icon: '🌿', name: 'Росток', value: 25, weight: 32, color: '#60a5fa' },
+      { id: 'bulb', icon: '🧅', name: 'Луковица', value: 40, weight: 26, color: '#38bdf8' },
+      { id: 'potato', icon: '🥔', name: 'Клубень', value: 65, weight: 20, color: '#4ade80' },
+      { id: 'star', icon: '⭐', name: 'Звезда', value: 110, weight: 13, color: '#a78bfa' },
+      { id: 'gift', icon: '🎁', name: 'Бокс дня', value: 180, weight: 7, color: '#fb923c' },
+      { id: 'crown', icon: '👑', name: 'Корона', value: 350, weight: 2, color: '#facc15' }
+    ];
+
+    const tasks = [
+      { id: 'bio_msg', title: 'Мини-сообщение по биологии', desc: 'Пример видоизменённого побега с кухни (3–4 предложения)', reward: 100 },
+      { id: 'daily_in', title: 'Ежедневный заход', desc: 'Забрать стартовый бонус демо-режима', reward: 75 },
+      { id: 'check_inv', title: 'Открыть инвентарь', desc: 'Проверить раздел «Профиль» внизу экрана', reward: 50 }
+    ];
+
+    const defaultState = { balance: 250, spins: 0, doneTasks: [], inventory: [] };
+    let state = loadState();
+    let spinning = false;
+
+    const balanceEl = document.getElementById('balanceEl');
+    const track = document.getElementById('track');
+    const stripWindow = document.getElementById('stripWindow');
+    const spinBtn = document.getElementById('spinBtn');
+    const resultBox = document.getElementById('resultBox');
+    const prizeTable = document.getElementById('prizeTable');
+    const tasksList = document.getElementById('tasksList');
+    const inventoryList = document.getElementById('inventoryList');
+    const spinsCount = document.getElementById('spinsCount');
+    const invCount = document.getElementById('invCount');
+    const resetBtn = document.getElementById('resetBtn');
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return { ...defaultState };
+        return { ...defaultState, ...JSON.parse(raw) };
+      } catch {
+        return { ...defaultState };
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function pickWeighted() {
+      const total = prizes.reduce((sum, p) => sum + p.weight, 0);
+      let r = Math.random() * total;
+      for (const p of prizes) {
+        r -= p.weight;
+        if (r <= 0) return p;
+      }
+      return prizes[0];
+    }
+
+    function createSlot(p) {
+      const el = document.createElement('div');
+      el.className = 'slot';
+      el.style.setProperty('--rarity', p.color);
+      el.innerHTML =
+        '<div class="slot-icon">' + p.icon + '</div>' +
+        '<div class="slot-name">' + p.name + '</div>' +
+        '<div class="slot-val">+' + p.value + '</div>';
+      return el;
+    }
+
+    function seedStrip() {
+      track.style.transition = 'none';
+      track.style.transform = 'translateX(0px)';
+      track.innerHTML = '';
+      for (let i = 0; i < 20; i++) {
+        track.appendChild(createSlot(prizes[i % prizes.length]));
+      }
+    }
+
+    function renderPrizeTable() {
+      const total = prizes.reduce((sum, p) => sum + p.weight, 0);
+      prizeTable.innerHTML = prizes.map(p => {
+        const chance = Math.round((p.weight / total) * 100);
+        return '<div class="row">' +
+          '<div><div class="row-title">' + p.icon + ' ' + p.name + '</div>' +
+          '<div class="row-sub">Шанс: ' + chance + '%</div></div>' +
+          '<div class="row-title" style="color:' + p.color + '">+' + p.value + '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    function renderTasks() {
+      tasksList.innerHTML = '';
+      tasks.forEach(t => {
+        const done = state.doneTasks.includes(t.id);
+        const row = document.createElement('div');
+        row.className = 'row';
+        row.innerHTML =
+          '<div><div class="row-title">' + t.title + '</div>' +
+          '<div class="row-sub">' + t.desc + '</div></div>';
+        const btn = document.createElement('button');
+        btn.className = 'mini-btn';
+        btn.disabled = done;
+        btn.textContent = done ? 'Готово' : '+' + t.reward;
+        btn.addEventListener('click', () => {
+          if (state.doneTasks.includes(t.id)) return;
+          state.doneTasks.push(t.id);
+          state.balance += t.reward;
+          saveState();
+          renderAll();
+        });
+        row.appendChild(btn);
+        tasksList.appendChild(row);
+      });
+    }
+
+    function renderInventory() {
+      spinsCount.textContent = String(state.spins);
+      invCount.textContent = String(state.inventory.length);
+      if (!state.inventory.length) {
+        inventoryList.innerHTML = '<p class="muted">Пока пусто — крутани рулетку на первой вкладке.</p>';
+        return;
+      }
+      inventoryList.innerHTML = '';
+      state.inventory.slice().reverse().forEach((item, revIdx) => {
+        const realIdx = state.inventory.length - 1 - revIdx;
+        const row = document.createElement('div');
+        row.className = 'row';
+        row.innerHTML =
+          '<div><div class="row-title">' + item.icon + ' ' + item.name + '</div>' +
+          '<div class="row-sub">Обмен: ' + item.value + ' монет</div></div>';
+        const btn = document.createElement('button');
+        btn.className = 'mini-btn';
+        btn.textContent = 'Продать';
+        btn.addEventListener('click', () => {
+          state.inventory.splice(realIdx, 1);
+          state.balance += item.value;
+          saveState();
+          renderAll();
+        });
+        row.appendChild(btn);
+        inventoryList.appendChild(row);
+      });
+    }
+
+    function renderAll() {
+      balanceEl.textContent = state.balance + ' монет';
+      spinBtn.disabled = spinning || state.balance < SPIN_COST;
+      spinBtn.textContent = state.balance < SPIN_COST
+        ? 'Не хватает монет (загляни в «Задания»)'
+        : 'Крутить за ' + SPIN_COST + ' монет';
+      renderTasks();
+      renderInventory();
+    }
+
+    spinBtn.addEventListener('click', () => {
+      if (spinning || state.balance < SPIN_COST) return;
+      spinning = true;
+      state.balance -= SPIN_COST;
+      state.spins += 1;
+      saveState();
+      renderAll();
+      resultBox.textContent = 'Лента крутится...';
+
+      const winner = pickWeighted();
+      const winIndex = 34;
+      const totalCards = 44;
+
+      track.style.transition = 'none';
+      track.style.transform = 'translateX(0px)';
+      track.innerHTML = '';
+
+      for (let i = 0; i < totalCards; i++) {
+        const prize = i === winIndex ? winner : pickWeighted();
+        track.appendChild(createSlot(prize));
+      }
+
+      const centerOffset = stripWindow.clientWidth / 2 - 52;
+      const jitter = Math.floor(Math.random() * 44) - 22;
+      const targetX = -(10 + winIndex * STEP_PX - centerOffset + jitter);
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          track.style.transition = 'transform 4.2s cubic-bezier(0.12, 0.85, 0.16, 1)';
+          track.style.transform = 'translateX(' + targetX + 'px)';
+        });
+      });
+
+      setTimeout(() => {
+        spinning = false;
+        state.inventory.push({ icon: winner.icon, name: winner.name, value: winner.value });
+        saveState();
+        resultBox.textContent = 'Выпало: ' + winner.icon + ' ' + winner.name + ' (можно продать за ' + winner.value + ')';
+        renderAll();
+      }, 4300);
+    });
+
+    resetBtn.addEventListener('click', () => {
+      if (spinning) return;
+      state = { balance: 250, spins: 0, doneTasks: [], inventory: [] };
+      saveState();
+      seedStrip();
+      resultBox.textContent = 'Прогресс сброшен';
+      renderAll();
+    });
+
+    document.querySelectorAll('.nav button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tab = btn.dataset.tab;
+        document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('active', b === btn));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + tab));
+      });
+    });
+
+    renderPrizeTable();
+    seedStrip();
+    renderAll();
+  </script>
+</body>
+</html>
